@@ -52,7 +52,7 @@ int main(int argc, char *argv[]){
 
 			fprintf(fptrStored, "Filename: %s\nHash: ", argv[1]);
 			for (unsigned int i = 0; i < digestLen; i++){
-				fprintf(fptrStored, "%02x", digest[i]); //format hash data in hexadeciml and store in storedHash file
+				fprintf(fptrStored, "%02x", digest[i]); //format hash data in hexadecimal and store in storedHash file
 			}
 
 			if (!getTime(dateAndTime, sizeof(dateAndTime))){
