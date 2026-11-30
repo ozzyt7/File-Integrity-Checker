@@ -4,8 +4,9 @@
 #include <time.h>
 
 int calcHash(char *, unsigned char *, unsigned int*);
-void getTime(char *, int);
+int getTime(char *, int);
 
+//returning 0 means error, returning 1 means success
 int main(int argc, char *argv[]){
 	if (argc < 2 || argc > 2){
 		fprintf(stderr, "Error. Usage <%s> <filename>\n", argv[0]);
@@ -38,8 +39,8 @@ int main(int argc, char *argv[]){
 			unsigned int *ptrDigestLen = &digestLen;
 			char dateAndTime[30];
 			FILE *fptr, *fptrStored;
-			int isHashSuccess = calcHash(argv[1], digest, ptrDigestLen);
-			if (!isHashSuccess){
+
+			if (!calcHash(argv[1], digest, ptrDigestLen)){
 				return 0;
 			}
 
@@ -54,7 +55,9 @@ int main(int argc, char *argv[]){
 				fprintf(fptrStored, "%02x", digest[i]); //format hash data in hexadeciml and store in storedHash file
 			}
 
-			getTime(dateAndTime, sizeof(dateAndTime));
+			if (!getTime(dateAndTime, sizeof(dateAndTime))){
+				return 0;
+			}
 			fprintf(fptrStored, "\nLast Modified: %s", dateAndTime);
 
 			printf("Hash of %s added to storedHash file.\n\n", argv[1]);
@@ -71,8 +74,8 @@ int main(int argc, char *argv[]){
 			unsigned int *ptrDigestLen = &digestLen;
 			char hash[65], storedHash[1024], filename[1024];
             int isFound = 0;
-			int isHashSuccess = calcHash(argv[1], digest, ptrDigestLen);
-			if (!isHashSuccess){
+
+			if (!calcHash(argv[1], digest, ptrDigestLen)){
 				return 0;
 			}
 	
@@ -127,8 +130,8 @@ int main(int argc, char *argv[]){
 			unsigned int *ptrDigestLen = &digestLen;
 			char line[1024], dateAndTime[30];;
 			int isFound = 0;
-			int isHashSuccess = calcHash(argv[1], digest, ptrDigestLen);
-			if (!isHashSuccess){
+
+			if (!calcHash(argv[1], digest, ptrDigestLen)){
 				return 0;
 			}
 
@@ -136,7 +139,10 @@ int main(int argc, char *argv[]){
 			if (!fptrStored){
 				printf("Error opening hash file\n");
 			}
-			getTime(dateAndTime, sizeof(dateAndTime));
+		
+			if (!getTime(dateAndTime, sizeof(dateAndTime))){
+				return 0;
+			}
 			fprintf(fptrStored, "\nLast Modified: %s", dateAndTime);
 			
 			while(fgets(line, sizeof(line), fptrStored) != NULL){
@@ -187,27 +193,54 @@ int calcHash(char *filename, unsigned char *digest, unsigned int *digestLen){
 	unsigned char buffer[1024];
 	size_t bytesToRead;
 	EVP_MD_CTX *mdctx = EVP_MD_CTX_new(); //create digest context
+
+	if (mdctx == NULL){
+		printf("Failed to allocate digest memory.\n");
+		return 0;
+	}
 	
 	fptr = fopen(filename, "rb");
 	if (!fptr){
 		printf("Error opening file.\n");
 		return 0;
 	}                        
-	
-	EVP_DigestInit_ex(mdctx, EVP_sha256(), NULL); //initialize SHA-256 hash function
+
+	//initialize SHA-256 hash function
+	if (EVP_DigestInit_ex(mdctx, EVP_sha256(), NULL) == 0){
+		printf("Failed to initialize digest.\n");
+		EVP_MD_CTX_free(mdctx);
+		return 0;
+	} 
+
 	while ((bytesToRead = fread(buffer, 1, sizeof(buffer), fptr)) > 0){
-		EVP_DigestUpdate(mdctx, buffer, bytesToRead); //calculate file hash by 1024 bytes
+		if (EVP_DigestUpdate(mdctx, buffer, bytesToRead) == 0){ //calculate file hash by 1024 bytes
+			printf("Failed to update digest.\n");
+			EVP_MD_CTX_free(mdctx);
+			return 0;
+		} 
 	}
-				
-	EVP_DigestFinal_ex(mdctx, digest, digestLen); //put calculated hash into digest buffer
+
+	//put calculated hash into digest buffer		
+	if (EVP_DigestFinal_ex(mdctx, digest, digestLen) == 0){
+		printf("Failed to place calculated digest into buffer.\n");
+		EVP_MD_CTX_free(mdctx);
+		return 0;
+	}
 	fclose(fptr);
 	EVP_MD_CTX_free(mdctx);
 	return 1;
 }
 
-void getTime(char *dateAndTime, int size){
 //get calender time and format it in Year-Month-Day Hour:Min:Sec
+int getTime(char *dateAndTime, int size){
 	time_t currTime = time(NULL);
 	struct tm  *ptrLocalTime = localtime(&currTime);
+
+	if (!ptrLocalTime){
+		printf("Failed to get local time.\n");
+		return 0;
+	}
+
 	strftime(dateAndTime, size, "%Y-%m-%d %H:%M:%S", ptrLocalTime);
+	return 1;
 }
