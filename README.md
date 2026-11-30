@@ -6,7 +6,7 @@ A file integrity checker written in C that uses OpenSSL's EVP interface to gener
 - OpenSSL's development library
 
 # Be Advised:
-If compiling on macOS or Windows, you need to specify the paths to OpenSSL include and library directory on your machine, along with the -lcrypto flag which instructs the linker to link against OpenSSL's cr$
+If compiling on macOS or Windows, you need to specify the paths to OpenSSL include and library directory on your machine, along with the -lcrypto flag which instructs the linker to link against OpenSSL's cryptographic functions. 
 
 Ex: gcc fileIntegrityChecker.c -I [path to openssl include dir] -L [path to openssl library dir] -lcrypto
 
